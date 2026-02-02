@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>SmartMesocycle Wrapped</title>
+    
+    <!-- React & Tailwind -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        /* Fonte "Outfit" - Super moderna e instagramável */
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+        
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            background-color: #020617; 
+            overscroll-behavior: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .safe-top { padding-top: max(20px, env(safe-area-inset-top)); }
+        .safe-bottom { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+
+        /* Animações Explosivas */
+        @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 70% { transform: scale(1.05); } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-15px); } }
+        @keyframes glow { 0%, 100% { filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.5)); } 50% { filter: drop-shadow(0 0 25px rgba(59, 130, 246, 0.8)); } }
+
+        .animate-pop { animation: popIn 0.6s cubic-bezier(0.17, 0.67, 0.43, 1.4) forwards; }
+        .animate-slide-up { animation: slideUp 0.7s ease-out forwards; }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+        .animate-glow { animation: glow 2s infinite; }
+        
+        .delay-100 { animation-delay: 100ms; }
+        .delay-200 { animation-delay: 200ms; }
+        .delay-300 { animation-delay: 300ms; }
+
+        /* Utilitário para texto gradiente */
+        .text-gradient {
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-image: linear-gradient(to right, #60a5fa, #3b82f6, #a855f7);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden text-white">
+
+    <div id="root" class="h-full w-full"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Ícones SVG
+        const Icons = {
+            Trophy: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>,
+            Clock: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+            Activity: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>,
+            Dumbbell: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>,
+            Calendar: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>,
+            Zap: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+            Upload: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>,
+            Fire: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.1.2-2.2.6-3.3.7 2 2.2 3.2 2.9 3.8Z"/></svg>,
+            Star: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+            Mountain: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+        };
+
+        const App = () => {
+            const [selectedStudent, setSelectedStudent] = useState(null);
+            const [currentSlide, setCurrentSlide] = useState(0);
+
+            // --- CORREÇÃO DE DATA ---
+            const getDayOfWeek = (dateStr) => {
+                const [day, month, year] = dateStr.split('/');
+                // Correção: new Date(ano, mês-1, dia) usa o fuso local do dispositivo.
+                // O método anterior (string 'YYYY-MM-DD') usava UTC e causava erro de -1 dia no Brasil.
+                const date = new Date(year, month - 1, day);
+                const days = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+                return days[date.getDay()];
+            };
+
+            const calculateFavoriteDay = (dates) => {
+                const counts = {};
+                dates.forEach(d => {
+                    const dayName = getDayOfWeek(d);
+                    counts[dayName] = (counts[dayName] || 0) + 1;
+                });
+                // Garante que retorna o dia com maior contagem
+                return Object.keys(counts).reduce((a, b) => counts[a] > counts[b] ? a : b);
+            };
+
+            const calculateStreak = (dates) => {
+                if (!dates.length) return 0;
+                const timestamps = dates.map(d => {
+                    const [day, month, year] = d.split('/');
+                    // Também corrigido aqui para consistência
+                    return new Date(year, month - 1, day).getTime();
+                }).sort((a, b) => a - b);
+                const uniqueTimestamps = [...new Set(timestamps)];
+                let maxStreak = 1;
+                let currentStreak = 1;
+                for (let i = 1; i < uniqueTimestamps.length; i++) {
+                    const diffTime = Math.abs(uniqueTimestamps[i] - uniqueTimestamps[i - 1]);
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+                    if (diffDays === 1) currentStreak++;
+                    else { maxStreak = Math.max(maxStreak, currentStreak); currentStreak = 1; }
+                }
+                return Math.max(maxStreak, currentStreak);
+            };
+
+            const processStudentData = (jsonData, fileName) => {
+                let studentName = jsonData[0]["Nome"] || jsonData[0]["Aluno"];
+                if (!studentName && fileName) {
+                    const match = fileName.match(/relatorio_(.*?)\.csv/i) || fileName.match(/(.*?)\.csv/i);
+                    if (match && match[1]) studentName = match[1].replace(/_/g, ' ');
+                }
+                if (!studentName) studentName = "Atleta";
+
+                const janeiroData = jsonData.filter(item => item["Data"] && item["Data"].includes("/01/"));
+
+                if (janeiroData.length === 0) {
+                    alert("Nenhum treino de Janeiro encontrado!");
+                    return null;
+                }
+
+                const allDates = janeiroData.map(item => item["Data"]);
+                const uniqueDays = [...new Set(allDates)].length;
+                const streak = calculateStreak(allDates);
+                const favoriteDay = calculateFavoriteDay(allDates);
+                const attendancePct = (uniqueDays / 31) * 100;
+                
+                // Encontrar treino mais difícil (Maior carga interna)
+                const hardestWorkout = janeiroData.reduce((prev, current) => {
+                    return (parseInt(prev["Carga Interna (UA)"]) > parseInt(current["Carga Interna (UA)"])) ? prev : current;
+                });
+
+                let msg = { text: "O INÍCIO! 🌱", sub: "Não pare agora.", color: "text-white" };
+                if (attendancePct === 100) msg = { text: "LENDA VIVA! 👑", sub: "Você gabaritou o mês!", color: "text-yellow-400" };
+                else if (attendancePct > 88) msg = { text: "ELITE! 🔥", sub: "Quase perfeito!", color: "text-blue-300" };
+                else if (attendancePct >= 75) msg = { text: "MÁQUINA! 💪", sub: "Constância braba.", color: "text-green-400" };
+                else if (attendancePct >= 40) msg = { text: "BASE SÓLIDA! 🚀", sub: "Hábito criado.", color: "text-blue-200" };
+
+                const mediaPSE = janeiroData.length > 0 ? 
+                    (janeiroData.reduce((acc, curr) => acc + (parseInt(curr["PSE"]) || 0), 0) / janeiroData.length).toFixed(1) : 0;
+                
+                const cargaTotal = janeiroData.reduce((acc, curr) => acc + (parseInt(curr["Carga Interna (UA)"]) || 0), 0);
+                const ultimoTreino = janeiroData.length > 0 ? janeiroData[0] : {};
+
+                return {
+                    nome: studentName, 
+                    treinos: janeiroData,
+                    diasTreinados: uniqueDays,
+                    streak: streak,
+                    favoriteDay: favoriteDay,
+                    hardestWorkout: hardestWorkout,
+                    feedback: msg,
+                    mediaPSE,
+                    cargaTotal,
+                    ultimoTreino
+                };
+            };
+
+            const handleFileUpload = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const text = event.target.result;
+                    const rows = text.split('\n').filter(row => row.trim() !== '');
+                    const headers = rows[0].split(';').map(h => h.trim());
+                    const jsonData = rows.slice(1).map(row => {
+                        const values = row.split(';');
+                        let obj = {};
+                        headers.forEach((h, i) => obj[h] = values[i]?.trim());
+                        return obj;
+                    });
+                    const processed = processStudentData(jsonData, file.name);
+                    if (processed) setSelectedStudent(processed);
+                };
+                reader.readAsText(file);
+            };
+
+            const phrases = {
+                exercises: ["Aquele pump sagrado! 💪", "Construtores do shape! 🏗️", "Trio de ferro! 🔥", "Seus melhores amigos! 😈"],
+                frequency: ["Você apareceu! 👊", "Constância > Tudo.", "Todo dia conta.", "Disciplina pura."],
+                volume: ["Peso pesado! 🦍", "Volume de respeito.", "Construindo músculos.", "Cada quilo conta."],
+                streak: ["Você pegou fogo! 🔥", "Imparável!", "Modo besta ON!", "Ninguém te segura."],
+                favoriteDay: ["Seu dia sagrado! 📅", "Ninguém te tira desse dia.", "Rotina de campeão."],
+                hardest: ["O dia que você sobreviveu! 💀", "Treino de gente grande.", "Respeito total!", "Superação pura."]
+            };
+            const getRandomPhrase = (list, seed) => list[seed.length % list.length];
+
+            // --- SLIDES (DESIGN VIBRANTE & GRANDE) ---
+            const SlideContent = ({ id, s }) => {
+                switch (id) {
+                    case 'intro':
+                        return (
+                            <div className="flex flex-col items-center justify-center h-full px-6 animate-pop">
+                                <div className="w-48 h-48 bg-blue-600 rounded-full flex items-center justify-center shadow-[0_0_60px_rgba(59,130,246,0.6)] mb-10 animate-float">
+                                    <Icons.Trophy className="w-24 h-24 text-white" />
+                                </div>
+                                <h1 className="text-7xl font-black italic text-white tracking-tighter leading-none mb-4 drop-shadow-xl text-center">
+                                    JANEIRO <br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">2026</span>
+                                </h1>
+                                <div className="mt-12 w-full animate-slide-up">
+                                    <div className="bg-white/10 backdrop-blur-md rounded-3xl border border-white/20 p-6 text-center">
+                                        <p className="text-blue-300 text-sm font-bold uppercase tracking-widest mb-2">Atleta</p>
+                                        <p className="text-4xl font-black text-white truncate">{s.nome}</p>
+                                    </div>
+                                    <p className="text-center text-slate-500 text-sm font-bold mt-6 tracking-widest uppercase">SmartMesocycle Wrapped</p>
+                                </div>
+                            </div>
+                        );
+                    case 'frequency':
+                        return (
+                            <div className="flex flex-col justify-center h-full px-6 space-y-8 animate-pop">
+                                <div>
+                                    <h2 className="text-5xl font-black leading-tight text-white mb-2">Sua <br/> <span className="text-blue-500">Constância</span></h2>
+                                    <p className="text-2xl text-blue-200 font-medium opacity-90">"{getRandomPhrase(phrases.frequency, s.nome)}"</p>
+                                </div>
+                                
+                                <div className="bg-gradient-to-br from-slate-900 to-blue-950 rounded-[3rem] border border-blue-500/30 p-8 shadow-2xl relative overflow-hidden animate-slide-up">
+                                    <Icons.Calendar className="absolute top-4 right-4 text-blue-500/10 w-40 h-40 -rotate-12" />
+                                    <div className="relative z-10 text-center py-4">
+                                        <p className="text-blue-400 font-bold uppercase tracking-wider text-sm mb-2">Dias Ativos</p>
+                                        <div className="flex justify-center items-baseline gap-2">
+                                            <span className="text-[9rem] font-black text-white leading-none drop-shadow-2xl">{s.diasTreinados}</span>
+                                            <span className="text-4xl text-slate-500 font-bold">/31</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div className="bg-slate-800/80 p-6 rounded-3xl border border-white/10 text-center animate-slide-up delay-100">
+                                    <p className={`text-3xl font-black ${s.feedback.color} mb-1`}>{s.feedback.text}</p>
+                                    <p className="text-slate-400 font-medium">{s.feedback.sub}</p>
+                                </div>
+                            </div>
+                        );
+                    case 'streak': 
+                        return (
+                            <div className="flex flex-col justify-center h-full px-6 text-center animate-pop">
+                                <h2 className="text-3xl font-bold text-slate-400 uppercase tracking-[0.2em] mb-8">Sequência Máxima</h2>
+                                
+                                <div className="relative py-10 flex justify-center">
+                                    <div className="absolute inset-0 bg-red-500/20 blur-3xl rounded-full animate-pulse"></div>
+                                    <Icons.Fire className="w-64 h-64 text-red-500 drop-shadow-[0_0_30px_rgba(239,68,68,0.8)] animate-float relative z-10" />
+                                </div>
+                                
+                                <h3 className="text-[10rem] font-black text-white leading-none -mt-4 animate-slide-up drop-shadow-2xl">{s.streak}</h3>
+                                <p className="text-3xl text-red-400 font-bold uppercase tracking-wider -mt-2 mb-10">Dias Seguidos</p>
+                                
+                                <div className="bg-red-950/50 border border-red-500/30 p-6 rounded-2xl animate-slide-up delay-200">
+                                    <p className="text-red-100 text-xl font-bold italic">"{getRandomPhrase(phrases.streak, s.nome)}"</p>
+                                </div>
+                            </div>
+                        );
+                    case 'favoriteDay': // --- NOVO: DIA FAVORITO ---
+                        return (
+                            <div className="flex flex-col justify-center h-full px-6 space-y-8 animate-pop">
+                                <div>
+                                    <h2 className="text-5xl font-black leading-tight text-white mb-2">Seu Dia <br/> <span className="text-purple-500">Favorito</span></h2>
+                                    <p className="text-2xl text-purple-200 font-medium opacity-90">"{getRandomPhrase(phrases.favoriteDay, s.nome)}"</p>
+                                </div>
+                                <div className="bg-purple-950/40 rounded-[3rem] border border-purple-500/30 p-10 shadow-2xl relative overflow-hidden animate-slide-up text-center h-[400px] flex flex-col justify-center items-center">
+                                    <Icons.Star className="text-purple-400 w-32 h-32 mb-6 animate-glow" />
+                                    <p className="text-purple-300 uppercase font-bold text-sm tracking-widest mb-2">Você nunca falha na</p>
+                                    <h3 className="text-6xl font-black tracking-tighter text-white leading-none uppercase">{s.favoriteDay}</h3>
+                                </div>
+                            </div>
+                        );
+                    case 'hardest': // --- NOVO: TREINO MAIS DIFÍCIL ---
+                        return (
+                            <div className="flex flex-col justify-center h-full px-6 text-center animate-pop">
+                                <h2 className="text-4xl font-bold text-slate-200 mb-8 uppercase tracking-widest">Pico de Esforço</h2>
+                                <div className="relative py-6 flex justify-center">
+                                    <div className="absolute inset-0 bg-orange-500/20 blur-3xl rounded-full"></div>
+                                    <Icons.Mountain className="w-56 h-56 text-orange-500 drop-shadow-[0_0_30px_rgba(249,115,22,0.6)] relative z-10" />
+                                </div>
+                                <div className="mt-4 animate-slide-up">
+                                    <p className="text-orange-400 text-2xl font-black uppercase mb-1">{s.hardestWorkout["Data"]}</p>
+                                    <h3 className="text-7xl font-black text-white leading-none">{s.hardestWorkout["Carga Interna (UA)"]} <span className="text-2xl">UA</span></h3>
+                                </div>
+                                <div className="mt-8 bg-slate-800/80 p-6 rounded-3xl border border-orange-500/30 animate-slide-up delay-100">
+                                    <p className="text-white text-lg font-bold mb-1">{s.hardestWorkout["Treino"]}</p>
+                                    <p className="text-slate-400 italic">"{getRandomPhrase(phrases.hardest, s.nome)}"</p>
+                                </div>
+                            </div>
+                        );
+                    case 'volume':
+                        return (
+                            <div className="flex flex-col justify-center h-full px-6 space-y-8 animate-pop">
+                                <div>
+                                    <h2 className="text-5xl font-black leading-tight text-white mb-2">Volume <br/> <span className="text-indigo-400">Total</span></h2>
+                                    <p className="text-xl text-indigo-200 font-medium opacity-90">"{getRandomPhrase(phrases.volume, s.nome)}"</p>
+                                </div>
+
+                                <div className="bg-indigo-950/50 rounded-[3rem] border border-indigo-500/30 p-10 shadow-2xl relative overflow-hidden animate-slide-up text-center">
+                                    <p className="text-indigo-300 uppercase font-bold text-sm tracking-widest mb-2">Carga Interna (UA)</p>
+                                    <h3 className="text-[7rem] font-black tracking-tighter text-white leading-none">{s.cargaTotal}</h3>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4 animate-slide-up delay-100">
+                                    <div className="bg-slate-800 p-6 rounded-3xl border border-slate-700 text-center">
+                                        <span className="block text-slate-400 text-sm font-bold mb-1">Esforço Médio</span>
+                                        <span className="text-6xl font-black text-blue-400">{s.mediaPSE}</span>
+                                    </div>
+                                    <div className="bg-slate-800 p-6 rounded-3xl border border-slate-700 text-center flex flex-col justify-center">
+                                        <span className="block text-slate-400 text-sm font-bold mb-1">Intensidade</span>
+                                        <span className="text-4xl font-black text-blue-400 uppercase">Alta</span>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    case 'exercises':
+                        const rawMatches = s.ultimoTreino.Observacoes?.match(/\[(.*?)\]/g) || [];
+                        const exerciseNames = rawMatches.slice(0, 3).map(match => {
+                            const content = match.replace(/^\[|\]$/g, '');
+                            return content.split(':')[0].trim();
+                        });
+                        return (
+                            <div className="flex flex-col justify-center h-full px-6 space-y-8 animate-pop">
+                                <div>
+                                    <h2 className="text-6xl font-black leading-none text-white mb-3">Top 3 <br/> <span className="text-green-400">Exercícios</span></h2>
+                                    <p className="text-xl text-green-200 font-medium italic">"{getRandomPhrase(phrases.exercises, s.nome)}"</p>
+                                </div>
+                                
+                                <div className="space-y-5 animate-slide-up">
+                                    {exerciseNames.map((name, i) => (
+                                        <div key={i} className="bg-slate-800 p-6 rounded-3xl border-l-8 border-green-500 shadow-xl flex items-center space-x-4">
+                                            <div className="bg-slate-700/50 p-3 rounded-full">
+                                                <span className="text-2xl font-black text-slate-500">#{i+1}</span>
+                                            </div>
+                                            <h3 className="font-bold text-white text-2xl leading-tight">{name}</h3>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    case 'ai':
+                        const veredito = `Janeiro de 2026 foi um marco! Com ${s.diasTreinados} dias de treino e uma carga total de ${s.cargaTotal} UA, você construiu uma fundação sólida. O ano está apenas começando e, se mantiver essa consistência, os resultados serão inevitáveis.`;
+                        return (
+                            <div className="flex flex-col justify-center h-full px-6 animate-pop">
+                                <div className="bg-gradient-to-b from-blue-700 to-blue-950 p-8 rounded-[3rem] shadow-2xl relative overflow-hidden border border-blue-400/30 flex flex-col justify-center min-h-[65%]">
+                                    <Icons.Zap className="absolute -right-10 -top-10 text-white/10 w-64 h-64 -rotate-12" />
+                                    
+                                    <div className="relative z-10 mb-8">
+                                        <span className="bg-white text-blue-900 text-sm font-black px-4 py-2 rounded-full uppercase tracking-wide">Veredito do Coach</span>
+                                    </div>
+                                    
+                                    {/* TEXTO GRANDE E JUSTIFICADO */}
+                                    <p className="text-3xl leading-snug font-bold text-white drop-shadow-md text-justify hyphens-auto">
+                                        "{veredito}"
+                                    </p>
+                                    
+                                    <div className="mt-8 flex items-center gap-3 opacity-80">
+                                        <div className="h-1 w-12 bg-green-400 rounded-full"></div>
+                                        <p className="text-green-300 font-bold uppercase tracking-widest text-sm">Aprovado</p>
+                                    </div>
+                                </div>
+                                <div className="text-center text-slate-600 uppercase tracking-[0.3em] mt-10 text-xs font-bold">SmartMesocycle 2026</div>
+                            </div>
+                        );
+                    default: return null;
+                }
+            };
+
+            const slidesIds = ['intro', 'frequency', 'favoriteDay', 'streak', 'hardest', 'volume', 'exercises', 'ai'];
+            const handleNext = () => setCurrentSlide(s => Math.min(slidesIds.length - 1, s + 1));
+            const handlePrev = () => setCurrentSlide(s => Math.max(0, s - 1));
+
+            return (
+                <div className="h-full w-full flex items-center justify-center relative bg-[#020617] overflow-hidden">
+                    {!selectedStudent ? (
+                        <div className="w-full h-full px-8 text-center animate-pop flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-slate-900 to-[#020617]">
+                            <div className="mb-12">
+                                <h1 className="text-5xl font-black italic text-white tracking-tighter mb-2">SMART<span className="text-blue-500">MESOCYCLE</span></h1>
+                                <p className="text-blue-300 uppercase tracking-[0.5em] text-xs font-bold">Wrapped 2026</p>
+                            </div>
+                            <div className="w-full aspect-square max-w-[300px] border-4 border-dashed border-slate-700 rounded-[3rem] bg-slate-900/50 active:bg-slate-800 active:scale-95 transition-all cursor-pointer relative group flex flex-col items-center justify-center shadow-2xl">
+                                <input type="file" accept=".csv" onChange={handleFileUpload} className="absolute inset-0 opacity-0 cursor-pointer z-50 w-full h-full" />
+                                <div className="w-24 h-24 bg-blue-600 rounded-full flex items-center justify-center mb-6 animate-float shadow-lg shadow-blue-600/40 group-hover:scale-110 transition-transform">
+                                    <Icons.Upload className="w-10 h-10 text-white" />
+                                </div>
+                                <h2 className="text-3xl font-bold tracking-tight text-white mb-2">Abrir CSV</h2>
+                                <p className="text-slate-400 text-sm font-medium">Toque para carregar</p>
+                            </div>
+                            <p className="text-xs text-slate-700 mt-16 font-bold uppercase tracking-widest">Powered by Alyson Felipe</p>
+                        </div>
+                    ) : (
+                        <div className="w-full h-full relative flex flex-col animate-zoom-in bg-[#020617]">
+                            <div className="absolute top-0 left-0 right-0 p-3 safe-top flex space-x-1.5 z-30">
+                                {slidesIds.map((_, idx) => (
+                                    <div key={idx} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${idx <= currentSlide ? 'bg-white' : 'bg-slate-800'}`}></div>
+                                ))}
+                            </div>
+                            <div className="w-full h-full relative" onClick={(e) => {
+                                const width = e.currentTarget.offsetWidth;
+                                if (e.nativeEvent.offsetX < width / 3) handlePrev(); else handleNext();
+                            }}>
+                                <SlideContent id={slidesIds[currentSlide]} s={selectedStudent} />
+                            </div>
+                            <div className="absolute bottom-6 w-full text-center pointer-events-none opacity-40 text-xs font-bold uppercase tracking-widest text-slate-500 safe-bottom">Toque para avançar</div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
